@@ -27,7 +27,7 @@ with:
 - `S(z,t) = A * F * g(t) * alpha * exp(-alpha*z)`, Beer-Lambert deposition with absorbance `A`, fluence `F`, temporal profile `g(t)`, and optical absorption coefficient `alpha`
 - adiabatic boundaries at the surface and the back face
 
-In the 0D form the absorbed energy deposits into an effective heated thickness `Leff`, so the source term becomes `S(t) = A * F * g(t) / Leff`.
+In the 0D form the absorbed energy deposits into an effective heated thickness `Leff`, so the source term becomes `S(t) = A * F * g(t) / Leff`. When the post-pulse state is handed to the depth diffusion grid, the deposit is scaled so the grid receives exactly the layer's energy whatever its spacing. See the Validation page for how this differs from the MATLAB reference and how to reproduce the reference exactly.
 
 `Leff` and the optical penetration depth are different quantities and are not interchangeable. `Leff` is a lumped thickness for the 0D energy balance and defaults to 100 nm. The depth-resolved solvers instead resolve absorption along depth through `alpha_opt`, whose reciprocal `delta_opt` is 17 nm for tungsten. Setting one when you meant the other is a common source of confusion, which is why the solvers accept only the key that applies to them.
 
