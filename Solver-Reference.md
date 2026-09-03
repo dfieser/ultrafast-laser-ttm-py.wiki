@@ -69,7 +69,7 @@ Reach for it when the surface temperature history matters and depth resolution d
 
 A bare call runs 100 pulses.
 
-Key returned keys beyond the shared contract: full surface histories `time_s`, `Te_K`, `Tl_K`, `Te_C`, `Tl_C`, per-pulse arrays `TeqVals_C` and `TresidVals_C`, the scalars `peakTe_C`, `peakTl_C`, `peakPulse`, `finalResid_C`, `projectedSteadyState_C`, and energy bookkeeping in `absorbedAreal_J_m2`, `depthEnergy_J_m2`, `energyMismatch_pct`.
+Key returned keys beyond the shared contract: full surface histories `time_s`, `Te_K`, `Tl_K`, `Te_C`, `Tl_C`, per-pulse arrays `TeqVals_C` and `TresidVals_C`, the scalars `peakTe_C`, `peakTl_C`, `peakPulse`, `finalResid_C`, and energy bookkeeping in `absorbedAreal_J_m2`, `depthEnergy_J_m2`, `energyMismatch_pct`.
 
 ---
 

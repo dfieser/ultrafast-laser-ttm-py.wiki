@@ -40,7 +40,7 @@ Pulse 50/50: Te_peak=2696.5 K, Teq=696.3 K, Tresid=430.2 K  (503 fine + 50 diff 
 Simulation wall time: 0.07 s
 ```
 
-followed by a summary block with peak temperatures, the projected steady state, and the path of the text report written under `outputs/`.
+followed by a summary block with peak temperatures and the path of the text report written under `outputs/`.
 
 Each progress line reports three temperatures per pulse:
 

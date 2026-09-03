@@ -30,7 +30,7 @@ assert os.path.exists(results["outputFile"])
 
 Beyond the contract each solver returns its own physics payload. The complete lists are in [[Solver Reference]]. The highlights:
 
-- **Surface point.** Full surface temperature histories in `time_s`, `Te_C`, and `Tl_C`, per-pulse accumulation arrays `TeqVals_C` and `TresidVals_C`, and `projectedSteadyState_C` from a fitted baseline envelope.
+- **Surface point.** Full surface temperature histories in `time_s`, `Te_C`, and `Tl_C` and per-pulse accumulation arrays `TeqVals_C` and `TresidVals_C`.
 - **Depth profile.** Per-pulse peak, equilibrated, residual, and base temperatures, per-pulse inversion metrics, and the derived radial view when `enableRadialProfile` is on.
 - **Radial profile.** `rGrid_um` and `finalRadialProfile_C` for the final residual profile.
 - **Single pulse.** Peak and final temperatures, plus `invDetected` and `maxInv_C`.
@@ -55,7 +55,7 @@ Each run writes a summary report into its output folder. Filenames encode the ru
 TTM_5_MHz_500_fs_10_W_100_um_50p_gaussian.txt
 ```
 
-That is repetition rate, pulse width, average power, spot radius, pulse count, and pulse profile. The report repeats the console summary, covering material properties, fluence bookkeeping, grid settings, peak temperatures, and the projected steady state. Setting `caseTag` prefixes the filename, which is how a sweep keeps its runs apart.
+That is repetition rate, pulse width, average power, spot radius, pulse count, and pulse profile. The report repeats the console summary, covering material properties, fluence bookkeeping, grid settings, peak temperatures, and the per-pulse accumulation values. Setting `caseTag` prefixes the filename, which is how a sweep keeps its runs apart.
 
 ## Figures
 
