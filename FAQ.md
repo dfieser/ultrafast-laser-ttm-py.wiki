@@ -17,7 +17,7 @@ Yes. Nothing is platform specific, and paths are constructed portably.
 ## Running simulations
 
 **How do I set the number of pulses?**
-Pulse count is `simDuration * f_rep`. For N pulses set `simDuration = N / f_rep`. The scanning solver instead derives its count from `scanLength * f_rep / v_scan`.
+Set `nPulses`. Without it the count is `round(simDuration * f_rep)` and a fractional last period is coasted but never fired, which `validate_config` points out. With `nPulses` set, `simDuration` only decides where the last coast ends. The scanning solver derives its count from `scanLength * f_rep / v_scan`.
 
 **Which solver should I start with?**
 `surface_point_solver` for accumulation trends and sweeps, since it is the fastest. `depth_profile_solver` when depth resolution or the temperature inversion matters. `radial_profile_solver` for melt-radius and footprint questions. `scanning_beam_solver` for a moving beam. `laserttm list` prints the same guidance with a minimal config for each.
@@ -28,8 +28,14 @@ Set `makePlots` to `False`. Add `saveFigures: True` if you still want figure fil
 **A run is too slow. What should I relax?**
 For the depth solvers, reduce `simDuration`, `Nz`, or `Ndiff`. For the radial solver, keep `radialSolveMode` at `scale` and use a moderate `Nr`, since `independent` costs roughly `Nr` times more. For the scanning solver, shorten `scanLength`, lower `f_rep`, or raise `v_scan`. Run `laserttm run cfg.json --dry-run` first to see the pulse count and a rough runtime before committing to it.
 
-**A long run is using too much memory.**
-The radial solver accepts `storeHistory: False`, which drops the per-pulse time histories kept only for the timeline figures. Physical results are unchanged.
+**A long run is using too much memory, or its report is huge.**
+The surface-point, depth and radial solvers accept `storeHistory: False`, which drops the per-pulse time histories kept only for the timeline figures. Physical results are unchanged. To keep the history in the results but out of the text report, set `reportHistory: False`; the XY table is tens of megabytes for a few thousand pulses and takes longer to write than the solve. `writeReport: False` writes no report at all.
+
+**What do the warnings mean?**
+`above_melting` says the peak lattice temperature passed the melting point and `above_ablation` says the peak fluence passed the material's single-shot ablation threshold. The model has no phase change or ablation, so a run past either limit describes deposited energy rather than the material. Every solver also returns `meltDetected` and `meltPulse`. `coast_steps_raised` is informational: `Ndiff` was raised to keep the inter-pulse diffusion converged, and the count used is in `NdiffUsed`.
+
+**Why does the surface temperature 10 ns after a pulse depend on the repetition rate?**
+It no longer does. Before 0.4.0 the coast used a fixed 100 steps per period, so at 1 MHz each step was 10 ns and the first samples after a pulse were under-resolved. `Ndiff` is now a floor, raised to hold the Fourier number at 0.5; the end-of-period residual was never affected.
 
 **Why was my config rejected when the value looks fine?**
 All inputs are SI. A 100 micron spot is `spotRadius = 100e-6`, not `100`. Key names are case sensitive, so `pavg` is not `Pavg`. Both cases are reported with the correction named, because both used to pass silently and produce a plausible but wrong run.

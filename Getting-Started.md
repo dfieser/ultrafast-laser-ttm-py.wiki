@@ -73,7 +73,7 @@ cfg = {
     "f_rep": 5e6,
     "tau_FWHM": 500e-15,
 }
-cfg["simDuration"] = 50 / cfg["f_rep"]
+cfg["nPulses"] = 50
 results = surface_point_solver(cfg)
 ```
 
@@ -81,7 +81,7 @@ Rules of thumb:
 
 - All inputs use SI units, so metres, seconds, watts, and hertz. A 100 micron spot is `spotRadius = 100e-6`, not `100`. Initial temperature `T0_C` is in degrees Celsius.
 - Any key you omit falls back to the default listed in [[Solver Reference]].
-- The pulse count is `simDuration * f_rep`. To simulate N pulses, set `simDuration = N / f_rep`.
+- Set `nPulses` for a chosen number of pulses. Without it the count is `round(simDuration * f_rep)`, and a fractional last period is coasted but never fired.
 - Set `makePlots: False` for scripted runs, and `saveFigures: True` to write figures to the output folder.
 - Config keys are case sensitive. A misspelled key is rejected with a suggestion rather than ignored.
 

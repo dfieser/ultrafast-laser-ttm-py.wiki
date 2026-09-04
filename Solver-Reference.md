@@ -23,9 +23,15 @@ describe_solver("depth_profile")["params"]["spotRadius"]
 | `saveFigures` | `False` | write figures into the output folder, which also forces `makePlots` |
 | `outputDir` | `outputs` under the working directory | where the text report and figures are written |
 | `caseTag` | `""` | prefix for output filenames, for keeping a sweep's runs apart |
-| `showProgress` | auto | show the progress window. Leave it unset to let the package decide, which keeps batch and server runs headless |
+| `showProgress` | auto | show the progress window. Leave it unset to let the package decide, which keeps batch and server runs headless. `False` also silences the per-pulse console lines |
+| `verbose` | `True` | print the banner, progress and summary. `False` keeps the solver silent |
+| `writeReport` | `True` | write the text report. `False` writes nothing and returns `outputFile` as `None` |
+| `reportHistory` | `True` | append the per-sample XY table to the report. `False` keeps the summary only, which matters on long history runs where the table is tens of megabytes |
+| `ablationThreshold` | material preset | single-shot ablation threshold fluence in J/m^2 for the validity check. Tungsten's preset is 4400, the other presets carry none |
 
-Returned keys shared by all solvers are `solver`, `solverId`, `contractVersion`, `material`, `outputFile`, `outputDir`, and `inputConfig`, plus `nPulses` and `wallTime_s` where meaningful. See [[Results and Outputs]].
+The multi-pulse solvers also accept `nPulses`, which fires a chosen number of pulses and overrides the count derived from `simDuration`; `simDuration` then only sets where the last coast ends and defaults to `nPulses / f_rep`.
+
+Returned keys shared by all solvers are `solver`, `solverId`, `contractVersion`, `material`, `outputFile`, `outputDir`, `inputConfig`, `resolvedConfig`, `materialProps`, `warnings`, `diagnostics`, `Tmelt_C`, `meltDetected`, `meltPulse`, `pulseEnergy_J`, `peakFluence_J_m2`, `absorbedFluence_J_m2` and `caseTag`, plus `nPulses` and `wallTime_s` where meaningful. See [[Results and Outputs]].
 
 ## Material keys
 
@@ -59,17 +65,18 @@ Reach for it when the surface temperature history matters and depth resolution d
 | `f_rep` | `1e6` | Hz | repetition rate |
 | `tau_FWHM` | `500e-15` | s | pulse duration, FWHM |
 | `pulseProfile` | `gaussian` | | `gaussian`, `square`, or `exp`. The exponential form is one sided, zero before the pulse and `exp(-t/tau)/tau` after it |
-| `simDuration` | `100e-6` | s | simulated time. Pulse count is `simDuration * f_rep` |
+| `simDuration` | `100e-6` | s | simulated time. Without `nPulses` the pulse count is `round(simDuration * f_rep)` |
+| `nPulses` | unset | | number of pulses to fire, overriding the count from `simDuration` |
 | `absorbance` | `0.55` | | absorbed fraction of incident fluence |
 | `Leff` | `100e-9` | m | effective deposition depth for the 0D energy balance |
 | `T0_C` | `25` | degC | initial temperature |
 | `depthProfile` | `exponential` | | depth distribution of deposited energy, `exponential` or `box` |
 | `dzTarget` | `500e-9` | m | diffusion grid spacing |
-| `Ndiff` | `100` | | Crank-Nicolson steps per inter-pulse period |
+| `Ndiff` | `100` | | Crank-Nicolson steps per inter-pulse period, a minimum. The solver raises it to hold the coast Fourier number at or below 0.5 and reports the count used as `NdiffUsed` |
 
 A bare call runs 100 pulses.
 
-Key returned keys beyond the shared contract: full surface histories `time_s`, `Te_K`, `Tl_K`, `Te_C`, `Tl_C`, per-pulse arrays `TeqVals_C` and `TresidVals_C`, the scalars `peakTe_C`, `peakTl_C`, `peakPulse`, `finalResid_C`, and energy bookkeeping in `absorbedAreal_J_m2`, `depthEnergy_J_m2`, `energyMismatch_pct`.
+Key returned keys beyond the shared contract: full surface histories `time_s`, `Te_K`, `Tl_K`, `Te_C`, `Tl_C`, per-pulse arrays `TeqVals_C`, `TresidVals_C`, `TePeakPerPulse_C` and `TlPeakPerPulse_C`, the scalars `peakTe_C`, `peakTl_C`, `peakPulse`, `finalResid_C`, `NdiffUsed`, and energy bookkeeping in `absorbedAreal_J_m2`, `depthEnergy_J_m2`, `energyMismatch_pct`. During each inter-pulse coast the electrons are equilibrated with the lattice, so `Te_C` equals `Tl_C` there by construction.
 
 ---
 
@@ -86,24 +93,27 @@ The main 1D depth-resolved multi-pulse solver. It solves the coupled electron-la
 | `f_rep` | `18e6` | Hz | repetition rate |
 | `tau_FWHM` | `100e-15` | s | pulse duration, FWHM |
 | `pulseProfile` | `gaussian` | | temporal pulse shape |
-| `simDuration` | `100e-6` | s | simulated time. Pulse count is `simDuration * f_rep` |
+| `simDuration` | `100e-6` | s | simulated time. Without `nPulses` the pulse count is `round(simDuration * f_rep)` |
+| `nPulses` | unset | | number of pulses to fire, overriding the count from `simDuration` |
 | `absorbance` | `0.55` | | absorbed fraction of incident fluence |
 | `T0_C` | `25` | degC | initial temperature |
 | `Lz` | `1000e-9` | m | depth of the fine two-temperature grid |
 | `Nz` | `200` | | fine grid nodes. Keep `dz` at or below a third of the optical penetration depth |
-| `snapshotDelays` | 0 to 200 ps set | s | delays after the first pulse centre for depth snapshots |
-| `enableRadialProfile` | `True` | | derive a radial surface view from the depth solution |
+| `snapshotDelays` | 0 to 200 ps set | s | delays after the first pulse centre for depth snapshots. Each requested instant is returned exactly, so a dense list stays distinct |
+| `profileSnapshotPulses` | unset | | 1-based pulses after which a residual depth profile is kept. Unset means at most 12 logarithmically spaced pulses ending at the last |
+| `enableRadialProfile` | `False` | | derive a radial surface view from the depth solution. On by default before 0.4.0 |
+| `lateralDiffusionWarnRatio` | `0.1` | | lateral diffusion length over spot radius above which the radial view raises `lateral_diffusion` |
 | `Nr_radial` | `20` | | radial nodes of that derived view |
 | `rMax_factor` | `3` | | radial extent of that view, in spot radii. It does not affect the depth solution |
 | `dzTarget_diff` | `500e-9` | m | coarse diffusion grid spacing |
-| `Ndiff` | `100` | | Crank-Nicolson steps per inter-pulse period |
+| `Ndiff` | `100` | | Crank-Nicolson steps per inter-pulse period, a minimum. The solver raises it to hold the coast Fourier number at or below 0.5 and reports the count used as `NdiffUsed` |
 | `relTol`, `absTol` | `1e-6`, `0.1` | | stiff integrator tolerances, `absTol` in kelvin |
 
 A bare call runs 1,800 pulses.
 
-Key returned keys: per-pulse arrays `TePeakPerPulse_C`, `TlPeakPerPulse_C`, `TeqVals_C`, `TresidVals_C`, `baseTempPerPulse_C`, inversion metrics `invMaxPerPulse_K`, `tMaxInvPerPulse_s`, `tInvOnsetPerPulse_s`, `invDurationPerPulse_s`, `Te_atMaxInvPerPulse_C`, `Tl_atMaxInvPerPulse_C`, and the resolved input set `f_rep`, `Pavg`, `tau_FWHM`, `spotRadius`, `absorbance`, `F_peak`, `gamma`, `Cl`, `G`, `ke0`, `kl`, `alpha_opt`, `Trep`, `simDuration`.
+Key returned keys: per-pulse arrays `TePeakPerPulse_C`, `TlPeakPerPulse_C`, `TeqVals_C`, `TresidVals_C`, `baseTempPerPulse_C`, inversion metrics `invMaxPerPulse_K`, `tMaxInvPerPulse_s`, `tInvOnsetPerPulse_s`, `invDurationPerPulse_s`, `Te_atMaxInvPerPulse_C`, `Tl_atMaxInvPerPulse_C`, the surface traces `time_s`, `Te_C`, `Tl_C`, the first-pulse depth snapshots `zGrid_m`, `snapshotDelays_s`, `TeSnapshots_C`, `TlSnapshots_C`, the residual depth profiles `zGridDiff_m`, `profileSnapshotPulses`, `profileSnapshotTimes_s`, `profileSnapshots_C`, `NdiffUsed`, and the resolved input set `f_rep`, `Pavg`, `tau_FWHM`, `spotRadius`, `absorbance`, `F_peak`, `gamma`, `Cl`, `G`, `ke0`, `kl`, `alpha_opt`, `Trep`, `simDuration`. The per-pulse inversion maximum is refined between samples by the parabola through the three samples around it, fitted in time relative to the middle sample; the absolute-time form inherited from MATLAB lost everything to cancellation late in a train and was replaced in 0.4.0.
 
-With `enableRadialProfile` on, it also returns the radial view: `radialGrid_um`, `radialFluenceRatio`, `radialSurfaceProfiles_C`, `crossSection_C`, and `lateralDiffusionLength_m`. These are computed whether or not figures are drawn.
+With `enableRadialProfile` on, it also returns the radial view: `radialGrid_um`, `radialFluenceRatio`, `radialSurfaceProfiles_C`, `crossSection_C`, `crossSections_C` (the radius-by-depth map after each snapshot pulse), `lateralDiffusionLength_m` and `lateralDiffusionRatio`. These are computed whether or not figures are drawn.
 
 ---
 
@@ -199,9 +209,10 @@ Moving-beam surface model. It combines scanning kinematics with per-pulse heatin
 | `Nx`, `Ny` | `120`, `60` | | surface grid resolution along and across the scan |
 | `xPad` | `3` | | padding beyond each end of the scan, in spot radii |
 | `yExtent` | `5` | | half-width across the scan, in spot radii |
-| `depthProfile`, `dzTarget`, `Ndiff` | as the 0D solver | | depth and diffusion controls |
+| `depthProfile`, `dzTarget`, `Ndiff` | as the 0D solver | | depth and diffusion controls. `Ndiff` is the exact count here, since the scanning coast is pinned by its fixtures |
 | `NadiPerGap` | `10` | | alternating-direction implicit steps per inter-pulse gap |
+| `mapSnapshotPulses` | unset | | 1-based pulses after which the surface map is kept |
 
 A bare call runs 36,000 pulses and takes several minutes.
 
-Key returned keys: `Tpeak_map` for the peak temperature reached at each surface point, `Tsurf` for the final surface field, `peakT_history`, `xGrid`, `yGrid`, `pulseSpacing`, `dTeq_single`, and `matPath` for a MATLAB-compatible `.mat` snapshot written alongside the report.
+Key returned keys: `Tpeak_map` for the peak temperature reached at each surface point, `Tsurf` for the final surface field, `peakT_history`, all three in kelvin with Celsius twins `Tpeak_map_C`, `Tsurf_C` and `peakT_history_C`, the grids `xGrid` and `yGrid` (maps are indexed `[y, x]`), the beam position at every pulse in `beamX_m`, the kept maps `mapSnapshotPulses`, `mapSnapshotTimes_s` and `TsurfSnapshots_C`, `pulseSpacing`, `dTeq_single`, `peakT_C` and its cross-solver twin `peakTl_C`, and `matPath` for a MATLAB-compatible `.mat` snapshot written alongside the report.

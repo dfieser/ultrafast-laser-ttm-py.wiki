@@ -27,6 +27,7 @@ This is a port of the [MATLAB Ultrafast Laser TTM Toolbox](https://github.com/df
 - **Speed:** the 50-pulse baseline runs in about 0.07 s once the kernels are compiled, roughly 100 times faster than the MATLAB reference on the same machine. See [[Validation]] for the full table.
 - **Materials:** presets for tungsten, copper, gold, and aluminum, plus a custom mode for any metal.
 - **Interfaces:** Python API, a `laserttm` command-line tool, and an MCP server for AI assistants.
+- **Self-describing:** every config key and every results key, with units and array axes, comes from `laserttm describe`; `validate` shows the fluence and pulse count a config implies before it runs.
 - **License:** MIT.
 - **Software archive:** Zenodo concept DOI [10.5281/zenodo.22210435](https://doi.org/10.5281/zenodo.22210435).
 
